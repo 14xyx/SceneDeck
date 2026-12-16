@@ -1,0 +1,157 @@
+{
+  "font": "Aptos",
+  "east_asian": "Microsoft YaHei",
+  "ink": "#17334B",
+  "background": "#FAF9F6",
+  "slides": [
+    {
+      "slide": 1,
+      "notes": "示例数据。先请听众比较，再点击显示观察结果。",
+      "objects": [
+        {
+          "name": "Title",
+          "text": "乙组比甲组多多少？",
+          "box": [
+            0.07,
+            0.07,
+            0.84,
+            0.15
+          ],
+          "pt": 32,
+          "bold": true
+        },
+        {
+          "name": "Plot",
+          "kind": "chart",
+          "chart": "column",
+          "series_colors": [
+            "#006960"
+          ],
+          "categories": [
+            "甲",
+            "乙"
+          ],
+          "series": [
+            {
+              "name": "示例值",
+              "values": [
+                4,
+                7
+              ]
+            }
+          ],
+          "box": [
+            0.06,
+            0.27,
+            0.48,
+            0.57
+          ]
+        },
+        {
+          "name": "Result",
+          "text": "乙比甲多 3。",
+          "box": [
+            0.6,
+            0.4,
+            0.34,
+            0.16
+          ],
+          "pt": 24
+        },
+        {
+          "name": "Next",
+          "text": "查看数值",
+          "box": [
+            0.6,
+            0.73,
+            0.28,
+            0.09
+          ],
+          "pt": 16,
+          "color": "#006960"
+        }
+      ],
+      "reveal": [
+        {
+          "shapes": [
+            "Result"
+          ]
+        }
+      ],
+      "links": [
+        {
+          "shape": "Next",
+          "to": 2
+        }
+      ]
+    },
+    {
+      "slide": 2,
+      "objects": [
+        {
+          "name": "Title",
+          "text": "示例数值",
+          "box": [
+            0.07,
+            0.08,
+            0.78,
+            0.14
+          ],
+          "pt": 32,
+          "bold": true
+        },
+        {
+          "name": "Table",
+          "kind": "table",
+          "rows": [
+            [
+              "组别",
+              "示例值"
+            ],
+            [
+              "甲",
+              4
+            ],
+            [
+              "乙",
+              7
+            ]
+          ],
+          "box": [
+            0.07,
+            0.3,
+            0.86,
+            0.38
+          ]
+        },
+        {
+          "name": "Back",
+          "text": "返回比较",
+          "box": [
+            0.07,
+            0.78,
+            0.3,
+            0.08
+          ],
+          "pt": 16
+        }
+      ],
+      "links": [
+        {
+          "shape": "Back",
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "navigation": {
+    "home": 1,
+    "visit": [
+      1,
+      2
+    ],
+    "return": [
+      2
+    ]
+  }
+}
