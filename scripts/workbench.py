@@ -194,7 +194,15 @@ def compose(spec,root):
                 check(rows and rows[0] and all(len(row)==len(rows[0]) for row in rows),'Ragged table')
                 o=sl.shapes.add_table(len(rows),len(rows[0]),*box)
                 for r,row in enumerate(rows):
-                    for c,value in enumerate(row):o.table.cell(r,c).text=str(value)
+                    for c,value in enumerate(row):
+                        cell=o.table.cell(r,c)
+                        cell.text=str(value)
+                        cell.fill.solid()
+                        cell.fill.fore_color.rgb=col('#153F47' if r==0 else ('#F0F5F4' if r%2 else '#E1ECEA'))
+                        for par in cell.text_frame.paragraphs:
+                            for run in par.runs:
+                                run.font.size=Pt(item.get('pt',16));run.font.bold=r==0
+                                run.font.color.rgb=col('#FFFFFF' if r==0 else '#19353C')
             elif kind=='chart':
                 categories=item['categories'];data=CategoryChartData();data.categories=categories
                 check(categories and item['series'],'Supply chart data')
@@ -205,6 +213,14 @@ def compose(spec,root):
                 ct={'line':XL_CHART_TYPE.LINE_MARKERS,'column':XL_CHART_TYPE.COLUMN_CLUSTERED,'bar':XL_CHART_TYPE.BAR_CLUSTERED}[item['chart']]
                 o=sl.shapes.add_chart(ct,*box,data)
                 o.chart.has_legend=len(item['series'])>1
+                o.chart.has_title=False
+                if 'series_colors' in item:
+                    check(len(item['series_colors'])==len(item['series']),'Need one color per series')
+                    for serie,color in zip(o.chart.series,item['series_colors']):
+                        if item['chart']=='line':serie.format.line.color.rgb=col(color)
+                        else:
+                            serie.format.fill.solid()
+                            serie.format.fill.fore_color.rgb=col(color)
             else:raise ValueError('Unknown object type '+kind)
             o.name=name
         if job.get('notes'):sl.notes_slide.notes_text_frame.text=job['notes']
@@ -259,6 +275,7 @@ def build(config,dest,preview=False):
     validate(data,offline=True)
     plan=dict(slides=[],offline=True,original_expected=bool(source))
     if 'navigation' in spec:plan['navigation']=spec['navigation']
+    if 'art_required' in spec:plan['art_required']=spec['art_required']
     media={}
     for job in jobs:
         change={k:copy.deepcopy(v) for k,v in job.items() if k not in ('objects','notes','background','align','edits')}
