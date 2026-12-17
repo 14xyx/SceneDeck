@@ -109,6 +109,8 @@ def load_tests(loader, tests, pattern):
     if native is not None and importlib.util.find_spec('pptx') is not None:
         import directortest
         tests.addTests(loader.loadTestsFromModule(directortest))
+        import rebuildtest
+        tests.addTests(loader.loadTestsFromModule(rebuildtest))
     return tests
 
 if __name__=='__main__':unittest.main(verbosity=2)
