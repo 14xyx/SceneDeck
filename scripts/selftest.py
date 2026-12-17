@@ -10,7 +10,9 @@ def idea(name,effect,values):
                 start='closed',action='show',end='open')
 
 def sample():
-    p=outline([dict(slide=i,subjects=['object']) for i in (1,2)])
+    # Previously saved five-score plans retain the 3.1 behavior.
+    p=outline([dict(slide=i,subjects=['other']) for i in (1,2)])
+    for key in ('schema','mode','focus'):del p[key]
     p.update(audience='test',purpose='inspect',takeaway='two states',arc='before to after')
     p['sections'][0].update(question='where',answer='inside',anchor='lid',handoff='finish',
         ideas=[idea('compare','still',[3,5,4,3,5]),idea('explode','explode',[5]*5),idea('show','type',[5,4,4,4,4])])
@@ -100,5 +102,13 @@ class Native(unittest.TestCase):
         native.morph(self.sl,prev,['!!Key']);native.verify(self.sl,{'morph':['!!Key']},prev)
     def test_missing_pair(self):
         with self.assertRaises(ValueError):native.morph(self.sl,copy.deepcopy(self.sl),['!!Missing'])
+
+def load_tests(loader, tests, pattern):
+    # Include file-based Director checks in a full installation and in CI.
+    import importlib.util
+    if native is not None and importlib.util.find_spec('pptx') is not None:
+        import directortest
+        tests.addTests(loader.loadTestsFromModule(directortest))
+    return tests
 
 if __name__=='__main__':unittest.main(verbosity=2)

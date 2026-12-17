@@ -17,6 +17,7 @@ def assess(form,report,root,reel=None):
     def repair(stage,detail):
         repairs.append({'stage':stage,'issue':detail})
     for issue in report['repair']:repair('package',issue)
+    pending.extend(report.get('creative_pending',[]))
     facts=report['package']
     if not facts['compared_to_source']:pending.append('base comparison')
     if report.get('original_expected') and not report.get('original_checked'):pending.append('source comparison')

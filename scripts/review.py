@@ -2,7 +2,11 @@
 from pathlib import Path
 import argparse,json,hashlib,re
 import native
-from deck import read,validate,xml,xp,rels,pages,scan,q,check,rp
+from story import from_source
+from intent import MODES, CREATIVE
+from potential import evidence
+from plan import SCENE_ROUTES, director
+from deck import bounds,read,validate,xml,xp,rels,pages,scan,q,check,rp
 
 def normalized(s):return re.sub(r'\s+','',s)
 
@@ -22,6 +26,7 @@ def bundle(deck,path):
 def source_check(src,d,rows):
     old,new=pages(src),pages(d)
     a,b=scan(src)['slides'],scan(d)['slides']
+    source_rows=from_source(src)
     check(sorted(r['slide'] for r in rows)==list(range(1,len(old)+1)),'Map every original slide once')
     issues=[];changes=[]
     for row in rows:
@@ -31,6 +36,8 @@ def source_check(src,d,rows):
             if len(targets)!=1 or bundle(src,old[i-1])!=bundle(d,new[targets[0]-1]):issues.append(f'{i}: locked slide or dependency changed')
             continue
         check(row['preserve']=='mapped','Use exact or mapped')
+        if source_rows[i-1]['protect']:
+            issues.append(f'{i}: use exact protection for native data, old timing, hidden slides or embedded objects')
         # A number such as 15 must not be accepted as present inside 115.
         # Do not let presenter notes substitute for visible text, or vice versa.
         for field in ('text','notes'):
@@ -40,11 +47,12 @@ def source_check(src,d,rows):
                 if not value:continue
                 if value in available:
                     available.remove(value);continue
-                if line in row.get('approved_edits',[]):changes.append([i,field,line]);continue
+                if line in row.get('approved_edits',[]) and not evidence(line):
+                    changes.append([i,field,line]);continue
                 issues.append(f'{i}: missing or changed {field} {line[:100]}')
         for k in ['tables','charts']:
             if sum(b[j-1][k] for j in targets)<s[k]:issues.append(f'{i}: missing {k}')
-        if s['charts'] or s['tables']:issues.append(f'{i}: use exact protection for native data')
+
     return issues,changes
 
 def audit(d,plan,root,before=None):
@@ -101,22 +109,84 @@ def audit(d,plan,root,before=None):
         for i in nav.get('return',[]):
             if i not in back:issues.append(f'{i}: no route home')
     return facts,issues
+def moved(d, job):
+    """Require a measurable position or size change on at least one matched anchor."""
+    i=job['slide']
+    if i<2 or not job.get('morph'):return False
+    def rect(slide,name):
+        objects=xp(slide,'p:cSld/p:spTree/*')
+        match=[o for o in objects if name in xp(o,'./*/p:cNvPr/@name')]
+        return bounds(match[0]) if len(match)==1 else None
+    before,after=[xml(d[key]) for key in pages(d)[i-2:i]]
+    for name in job['morph']:
+        a,b=rect(before,name),rect(after,name)
+        if a and b and a!=b:return True
+    return False
+
+def creative_check(decisions, rows, jobs, facts, expected_mode=None, deck=None):
+    """Check the selected route on the specific focus page. Never certify visual quality."""
+    issues=[]
+    pending=[]
+    if not decisions or not director(decisions):
+        if expected_mode in CREATIVE:
+            issues.append('Missing 3.2 creative decisions. Run intent.py and plan.py choose.')
+        if expected_mode not in ('repair','enhance'):
+            pending.append('Technical audit only. Creative decisions not checked.')
+        return issues,pending
+    mode=decisions['mode']
+    if expected_mode and expected_mode!=mode:
+        issues.append('Mode differs from requested scope')
+    if mode not in CREATIVE:
+        return issues,pending
+    if decisions.get('delivery')!='pptx':
+        issues.append('Planning only. No build verified.')
+    if rows is None:
+        issues.append('Supply original and mapping for source jobs or map planned pages to output targets')
+        return issues,pending
+    if sorted(s['focus'] for s in decisions['sections'] if s.get('focus'))!=sorted(decisions['focus']):
+        issues.append('Incomplete focus coverage')
+    if not decisions['focus'] and not decisions.get('no_focus_reason') and any(p['policy']=='consider' for p in decisions['policies']):
+        issues.append('Explain why this deck stays static')
+    for section in decisions['sections']:
+        i=section.get('focus')
+        if not i:continue
+        if i not in rows or i not in section['editable']:
+            issues.append(f'{i}: no editable focus target')
+            continue
+        if section.get('fallback'):
+            pending.append(f"{i}: limited treatment — {section['fallback']}")
+            continue
+        route=section['selected']['route']
+        targets=set(rows[i]['targets'])
+        local=[j for j in jobs if j['slide'] in targets]
+        if route not in SCENE_ROUTES:
+            issues.append(f'{i}: a reveal, link or static model alone cannot demonstrate the planned action')
+        elif route=='morph':
+            section_targets={j for page in section['editable'] if page in rows for j in rows[page]['targets']}
+            if not any(j['slide']-1 in section_targets and moved(deck,j) for j in local):
+                issues.append(f'{i}: need adjacent mapped states with a changed Morph anchor at this focus page')
+        elif not any(j['slide'] in facts['videos'] and any(a['file'].lower().endswith('.mp4') for a in j.get('assets',[])) for j in local):
+            issues.append(f'{i}: planned scene video absent from focus targets')
+    return issues,pending
+
 if __name__=='__main__':
     p=argparse.ArgumentParser()
     for k in ('result','plan'):p.add_argument(k,type=Path)
     for k in ('base','original','map','decisions'):p.add_argument('--'+k,type=Path)
+    p.add_argument('--mode',choices=MODES)
     a=p.parse_args()
     load=lambda f:json.loads(f.read_text(encoding='utf-8-sig'))
     d=read(a.result)
     plan=load(a.plan)
     facts,issues=audit(d,plan,a.plan.resolve().parent,read(a.base) if a.base else None)
     changes=[]
+    rows=decisions=None
     check(bool(a.original)==bool(a.map),'Supply both --original and --map')
     if a.original:
         problems,changes=source_check(read(a.original),d,load(a.map));issues+=problems
     if a.decisions:
         decisions=load(a.decisions)
-        if decisions['constraints'].get('fixed_count') and (not a.original or facts['slides']!=len(pages(read(a.original)))):
+        if decisions['constraints'].get('fixed_count') and facts['slides']!=(len(pages(read(a.original))) if a.original else len(decisions.get('policies',[]))):
             issues.append('Missing source or changed page count')
         if a.map:
             rows={k['slide']:k for k in load(a.map)}
@@ -135,9 +205,17 @@ if __name__=='__main__':
                     if i in rows and (section['selected']['route']=='keep' or i not in section['editable']):
                         if not (rows[i].get('protect') or rows[i].get('preserve','exact')=='exact'):
                             issues.append(f'{i}: expected exact source protection')
+    if decisions and director(decisions) and not a.original and not plan.get('original_expected'):
+        # For new presentations the source pages are virtual. Explicitly map any extra states.
+        rows={r['slide']:r for r in plan.get('targets',[])}
+    mode=a.mode or plan.get('mode')
+    problems,pending=creative_check(decisions,rows,plan['slides'],facts,mode,d)
+    issues.extend(problems)
+    full=bool(decisions and director(decisions) and decisions['mode'] in CREATIVE)
     video_parts={v for page in pages(d) for k,v in rels(d,page).items() if v.lower().endswith(('.mp4','.wmv','.mov','.avi'))}
     native_slides=[j['slide'] for j in plan['slides'] if 'reveal' in j or 'morph' in j]
-    print(json.dumps(dict(package=facts,art_required=plan.get('art_required',bool(a.decisions)),original_checked=bool(a.original),original_expected=bool(a.original or a.map or plan.get('original_expected')),
+    print(json.dumps(dict(package=facts,scope='creative-plan' if full else 'technical',
+          creative_pending=pending,art_required=full or plan.get('art_required',bool(a.decisions)),original_checked=bool(a.original),original_expected=bool(a.original or a.map or plan.get('original_expected')),
           sha256=hashlib.sha256(a.result.read_bytes()).hexdigest(),native_slides=native_slides,
           video_sha256=sorted(hashlib.sha256(d[v]).hexdigest() for v in video_parts),
           approved_edits=changes,repair=issues),indent=2,ensure_ascii=False))
