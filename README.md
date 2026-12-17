@@ -1,4 +1,4 @@
-# SceneDeck 3.0
+# SceneDeck 3.1
 
 [下载最新源码](https://github.com/14xyx/SceneDeck/archive/refs/heads/main.zip) · [制作台](references/workbench.md) · [运行测试](https://github.com/14xyx/SceneDeck/actions) · [MIT](LICENSE)
 
@@ -33,6 +33,19 @@ python scripts/workbench.py example.json ../scenedeck-demo
 | 三维制作与镜头自动装配 | [运镜](references/sequence.md) 与 [stage.py](scripts/stage.py) |
 | 核对原稿、动效与画面证据 | [验收](references/quality.md) 与 [审美评审](references/criticism.md) |
 
+## 从尺寸到装配演示
+
+[三维制作指南](references/assembly.md) · [旋钮模型](references/dial.json) · [动作设计](references/dial-motion.json) · [演示文案](references/dial-captions.json)
+
+用 Python 标准库从截面、阵列、材质与父级生成自包含 GLB。下面使用虚构旋钮演示一次转动、回落和拆开。
+
+```sh
+python scripts/solid.py references/dial.json ../dial.glb
+python scripts/produce.py references/dial.json references/dial-motion.json references/dial-captions.json ../dial-proof --watch Barrel
+```
+
+第二条需本机 Blender。检查首、中、末帧与关键动作后，用新的输出目录并追加 `--full --width 1280 --samples 32` 渲染和装配 PPTX。全流程另需 FFmpeg 与 ffprobe。可用 `fidelity.py` 对照同角度的透明图或轮廓蒙版，校准视角与水平位置。测试指标只反映输入画面，不代表实物还原精度。
+
 ## 兼容性与隐私
 
 - 复杂三维场景在本地预渲染为嵌入视频。原生 GLB 可在支持的编辑器中调整。FFmpeg 与 ffprobe 用于媒体检查，Blender 用于内置三维渲染。
@@ -46,6 +59,7 @@ python scripts/selftest.py
 python scripts/arttest.py
 python scripts/worktest.py
 python scripts/stagetest.py
+python scripts/solidtest.py
 ```
 
 提交到 main 后自动运行测试并制作合成示例。持续集成使用只读仓库权限。视频端到端测试依赖 FFmpeg，缺少工具时本地会跳过该项。
