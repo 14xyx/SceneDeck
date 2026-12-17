@@ -1,4 +1,4 @@
-# SceneDeck 3.3 · Scene Builder
+# SceneDeck 3.4 · Visual Review
 
 [下载最新源码](https://github.com/14xyx/SceneDeck/archive/refs/heads/main.zip) · [制作台](references/workbench.md) · [运行测试](https://github.com/14xyx/SceneDeck/actions) · [MIT](LICENSE)
 
@@ -13,6 +13,15 @@ SceneDeck is an agent skill and local Python toolkit for editing PowerPoint, bui
 > 用 SceneDeck 优化原来的 PPT。
 
 从这句话开始。请先读取 [SKILL.md](SKILL.md) 和 [运行步骤](references/workflow.md)。默认选择 reimagine，先找到值得重做的关键画面，比较图形、空间和自选方案。保留数据、引用与备注。只想修错字、轻度美化或制作电影级场景时可以直接说明。
+
+### 3.4 画面对照和自动返工
+
+[检查指南](references/inspection.md) · [检查代码](scripts/qualitygate.py) · [返工策略](scripts/refit.py) · [回归测试](scripts/qualitytest.py)
+
+- 对照原始页面与成品，检查疑似文字消失、空白画面和动画路径遮挡。
+- 检查内嵌新视频的单帧闪烁、亮度突变和中途停顿。保留关键帧、风险帧和具体位置。
+- 对拟加入的场景和可调整的文字尝试局部修正。文字丢失时允许撤回改动并重建一次，仅接受问题减少且没有引入新问题的版本。
+- 在下方 build 命令末尾加 `--proof --repair` 开启渲染对照与自动返工。渲染需 LibreOffice 和 Poppler，视频需 FFmpeg、ffprobe。审美判断和原生放映仍由 Agent 或演讲者实看。
 
 ### 3.3 在原稿中重构场景
 
