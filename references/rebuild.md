@@ -7,13 +7,15 @@ python "$S/scripts/orchestrate.py" init original.pptx job
 # 查看 job/inventory.json、mapping.json、caps.json，按 concepts.md 完成 job/direction.json
 python "$S/scripts/orchestrate.py" plan job
 # 把媒体或模型放在 job 内，编辑 job/scenes.json，保留原有 source_sha256 和 mode
-python "$S/scripts/orchestrate.py" build original.pptx job output --proof
+python "$S/scripts/orchestrate.py" build original.pptx job output --proof --repair
 ```
 
 - init 默认 reimagine。可用 --mode cinematic，或在用户明确要求小修时选 enhance、repair。后两种无需填创意计划，跳过 plan。单纯改版、改字请用 workbench.py。整稿没有可改造动作时按原样保留流程处理。
 - plan 显示入选动作、实现路径、对象编号和应填写字段。段落有多个可改页时择其合适者。图形编号用整数，名称用字符串。先完成可核实的分镜与美术对照。不要把文字标题、真实数据、带链接的控件当成可牺牲的图片。
 - build 重算决策，检查原稿指纹、受保护页、状态数量、可读原文与备注、跳转、嵌入素材、实际动作类型和未选中部件。运行前确认 caps 与本机相符。准备完整候选后才写入新输出目录。FFmpeg 和 ffprobe 用于视频，Blender 只在现场渲染时需要。--proof 额外需要 LibreOffice 和 Poppler，缺少时去掉该参数并使用可用的页面渲染方式。
 - 不要把一次技术成功视为完整验收。看成品与原稿的并排预览，核对首中尾帧、字幕、遮挡、运动路径、点击和目标播放器。按照 quality.md 和 criticism.md 继续验收。output/result.pptx 是候选交付，audit.json 用于验收，quality.json 可用于视频解码对照，summary.json 记录映射、区域和未测项。
+
+按 [画面对照与自动返工](inspection.md) 检查 inspection.json。--repair 允许移动本轮拟放置的场景、调整拟移动的文本，或选用 scene.alternates 中明确列出的等价片段。禁止改变位置时省略此选项。--proof 同时生成原稿与成品的并排预览。
 
 ## 填写 scenes.json 的 slides
 
