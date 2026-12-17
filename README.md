@@ -1,4 +1,4 @@
-# SceneDeck 3.1
+# SceneDeck 3.2 · Director
 
 [下载最新源码](https://github.com/14xyx/SceneDeck/archive/refs/heads/main.zip) · [制作台](references/workbench.md) · [运行测试](https://github.com/14xyx/SceneDeck/actions) · [MIT](LICENSE)
 
@@ -10,7 +10,22 @@ SceneDeck is an agent skill and local Python toolkit for editing PowerPoint, bui
 
 解压后将包含 `SKILL.md` 的目录命名为 `scenedeck`，放入宿主支持的技能目录。也可让能访问本地文件的 Agent 读取 [SKILL.md](SKILL.md) 并按相对路径加载文档和脚本。普通用户无需编写 JSON。原稿、素材与输出保持在公共仓库以外。
 
-> 请用 SceneDeck 改造这份 PPT。保留数据、图表和备注，选择真正值得动态解释的段落。让我能点击推进、停下讲解和返回。检查实际画面，交付离线 PPTX 并说明试播范围。
+> 用 SceneDeck 优化原来的 PPT。
+
+从这句话开始。请先读取 [SKILL.md](SKILL.md) 和 [运行步骤](references/workflow.md)。默认选择 reimagine，先找到值得重做的关键画面，比较图形、空间和自选方案。保留数据、引用与备注。只想修错字、轻度美化或制作电影级场景时可以直接说明。
+
+### 3.2 的改动
+
+- [任务入口](scripts/intent.py) 一次生成工具清单、原稿清单、页面映射和创作计划。大纲由 Agent 读稿后补全。脚本不会调用在线模型或上传演示文稿。
+- [创意选择](references/concepts.md) 独立核对准确性与可行性。焦点页比较三个不同的动作与原样基准。单独显现和导航不能证明场景完成。
+- 数字所在的页可以重新构图。审查保留包含数字的整行文字和备注。原生表格、图表、旧时间轴等继续保护。关键页的 Morph 需有实际位移或缩放，视频需要出现在对应页面。
+- 文件审查与创作审查分开记录。技术检查通过只说明已核对指定项目。降级保留原因，视觉质量和桌面试播需另行验证。
+
+在安装依赖之后，可从仓库根目录对自己的原稿运行下面的命令。输出选择新目录并始终放在仓库以外。
+
+```sh
+python scripts/intent.py ../original.pptx ../job
+```
 
 ## 在本地做出第一份 PPTX
 
@@ -62,7 +77,7 @@ python scripts/stagetest.py
 python scripts/solidtest.py
 ```
 
-提交到 main 后自动运行测试并制作合成示例。持续集成使用只读仓库权限。视频端到端测试依赖 FFmpeg，缺少工具时本地会跳过该项。
+安装完整依赖后，selftest.py 包含 [3.2 回归测试](scripts/directortest.py)。提交到 main 后自动运行测试并制作合成示例。持续集成使用只读仓库权限。视频端到端测试依赖 FFmpeg，缺少工具时本地会跳过该项。
 
 维护者可在已获写入权限的独立公开源码克隆中运行 `python tools/sync.py` 查看候选文件。仅在明确要公开这些变更时使用 `--publish` 单次发布，或使用 `--watch` 在前台轮询，按 Ctrl+C 停止。它只考虑已受版本控制的入口、文档及脚本修改。新增文件、删除、工作流和个人目录不自动同步。测试失败、分支冲突和异常路径会停止发布。过滤不能取代人工保密检查。该工具不读取其他 Agent 的安装目录，不常驻后台，也不存储登录凭据。
 
