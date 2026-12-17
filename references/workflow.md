@@ -4,24 +4,26 @@ S 是本目录的上级，即 SKILL.md 所在路径。命令在工作目录运�
 
 ## 1 先读整稿，后挑技术
 
-在用户授权的工作目录执行。S 为 SKILL.md 所在目录。下方的文件是内部中间件。小修、咨询、原样保留不需要走全套。若从讲稿开始，按逻辑单元制作 mapping.json 数组，每行至少有从 1 递增的 slide、title、subjects 列表、risks 列表及 protect 布尔值。无源文件时不运行 source 对照。
+任务范围由 Agent 根据用户指令决定。只修局部用 repair，保留构图或轻度美化用 enhance，普通优化默认 reimagine，电影级制作选 cinematic。明确限制优先。小修允许直接使用制作台。不要因资料不全默默改成小修。
+
+从**工作目录**运行下列命令。job 是新目录，输出仅在本地。可追加 --request 后跟用户的普通文字请求以获得模式提示，复核否定、混合语义及明确限制。建议 Agent 直接传 --mode 以消除歧义。不要将不可信文本拼接到 shell 命令中。
 
 ```sh
-python "$S/scripts/routes.py" > caps.json
-python "$S/scripts/deck.py" scan original.pptx > inventory.json
-python "$S/scripts/story.py" original.pptx > mapping.json
-python "$S/scripts/plan.py" init mapping.json > direction.json
-# 按 concepts.md 阅读原稿并补全 direction.json，重划章节、设约束、写候选
+python "$S/scripts/intent.py" original.pptx job --mode reimagine
+cd job
+# 阅读 inventory.json、mapping.json、caps.json。按 concepts.md 补全 direction.json
 python "$S/scripts/plan.py" check direction.json
 python "$S/scripts/plan.py" choose direction.json --caps caps.json > decisions.json
 ```
 
-先判断真实宿主能力，参考 portability.md。无 lxml 时可用宿主读取原稿、手工建立映射，切勿伪造工具能力。plan.py 不会阅读画面或决定审美。核对 decisions 的 selected、alternatives、blocked 和 skipped，检查当选方案能否完成预期动作。选定后把策略同步回 mapping.json，更新 targets 到成品绝对页码。若保留原样，不要重新封装这些页面。全稿保持原样时直接报告结论，无需新建无意义副本。
+在 job 内完成检查与制作，后文 original.pptx 使用原文件绝对路径或 ../original.pptx。无原稿时为讲稿分配虚拟页号，在 mapping.json 填 slide、title、subjects、risks、protect，运行 routes.py 保存 caps.json，再用 plan.py init mapping.json 生成 direction.json。此时交付计划顶层用 targets 数组写明虚拟页到输出页的对应，如 [{"slide":1,"targets":[1,2]}]。
+
+只把工具探测用作可用性提示。先试做关键动作，再确认所选路线。核对 alternatives、blocked 和 skipped。任何剧情、素材或能力变化后都要重选。核对原稿映射，更新 targets 为成品页号。单页扩展为两个 Morph 状态时将两页都列入同一个源页的 targets。直接使用相邻源页时将目标页定为焦点，前一页放入同一可编辑段。高潜力提示可根据画面修订，图像中的信息由 Agent 另行检查。
 
 三维适配评分是可选的诊断。需要时用 analysis.md 的五项评估填写 mapping.json 中的 ratings、reason 和 anchor、change、exit，再执行 story.py mapping.json --brief。不要把这些分数直接当作 ideas 中的创意评分。
 
 - protect 或 preserve 为 exact 时，要求页面及其内部依赖字节保持一致。直接在原稿副本增改选中页，避免重新导出锁定页面。跨工具重存可能有无害的 XML 差别，出现差异就复核，不得默认忽略。
-- 仅对明确允许重做的页面设 protect 为 false 且 preserve 为 mapped。按字面核对行文和讲者备注，允许新增内容。原稿有意改写须复核后逐行记入 approved_edits，不得整批自动豁免。图表与表格页必须锁定。图像内文字、公式含义、数值上下文、外观和新增论断仍需人工或视觉模型复核。
+- 对入选重构并允许修改的页面设 protect 为 false 且 preserve 为 mapped。原始图表、表格、已有时间轴或转场、公式、嵌入对象和隐藏页仍须原样保留。数字不会自动锁定整页。带数字的原文及备注整行保护，不能用 approved_edits 豁免。按字面核对行文和讲者备注，允许新增内容。原稿有意改写须复核后逐行记入 approved_edits，不得整批自动豁免。图表与表格页必须锁定。图像内文字、公式含义、数值上下文、外观和新增论断仍需人工或视觉模型复核。
 
 ## 美术方向选择
 
@@ -62,10 +64,10 @@ python "$S/scripts/reel.py" shots --encode frames > quality.json
 python "$S/scripts/deck.py" scan base.pptx > base_inventory.json
 # 将 shots/plan.json 扩充为含模型、路线的 shots/delivery.json，目标名以 scan 为准
 python "$S/scripts/deck.py" pack base.pptx shots/delivery.json output.pptx
-python "$S/scripts/review.py" output.pptx shots/delivery.json --base base.pptx --original original.pptx --map mapping.json --decisions decisions.json > audit.json
+python "$S/scripts/review.py" output.pptx shots/delivery.json --mode reimagine --base base.pptx --original ../original.pptx --map mapping.json --decisions decisions.json > audit.json
 ```
 
-无原稿时同时省略 --map 和 --original。review 拒绝外链媒体，核对交付媒体字节、页内按钮目标、计时和设定的路线。根据 repair 列表只修复相应环节，以原底稿重新打包。没有审查过的项目应明确标为未测。发现同一问题反复出现，降低动画复杂度并保留正常演讲路径。
+--mode 与任务范围一致。无原稿时同时省略 --map 和 --original。scope 为 technical 时仅核对技术项。creative_pending 说明哪些创作目标未验证或已降级，最终验收保持 partial。review 拒绝外链媒体，核对交付媒体字节、页内按钮目标、计时和设定的路线。根据 repair 列表只修复相应环节，以原底稿重新打包。没有审查过的项目应明确标为未测。发现同一问题反复出现，降低动画复杂度并保留正常演讲路径。
 
 纯原生项目将 shots/delivery.json 替换为实际路径。未生成决策记录的小修可省略 --decisions。若有原稿，在计划顶层设 original_expected 为 true。完成后按 quality.md 的检查与返工步骤走完交付，不能用 XML 成功代替视觉验收。
 
