@@ -31,6 +31,7 @@ jobs:
           python scripts/arttest.py
           python scripts/worktest.py
           python scripts/stagetest.py
+          python scripts/solidtest.py
       - name: Compile the synthetic example
         run: |
           python scripts/workbench.py example.json build
