@@ -1,0 +1,31 @@
+{
+  "units": "mm",
+  "materials": {
+    "ink":{"color":"#102128","metallic":0.36,"roughness":0.34},
+    "enamel":{"color":"#125B58","metallic":0.29,"roughness":0.27},
+    "alloy":{"color":"#DCE2DE","metallic":0.82,"roughness":0.29},
+    "satin":{"color":"#F0E8D6","metallic":0.36,"roughness":0.37},
+    "brass":{"color":"#F1AD54","metallic":0.81,"roughness":0.28},
+    "amber":{"color":"#F86222","emission":"#FC5709","roughness":0.28},
+    "black":{"color":"#060B12","roughness":0.67}
+  },
+  "parts":[
+    {"name":"Foot","kind":"cylinder","radius":41,"height":3,"at":[0,1.5,0],"bevel":1,"material":"black"},
+    {"name":"Body","kind":"cylinder","radius":46,"height":16,"at":[0,11,0],"bevel":2.8,"segments":112,"material":"enamel"},
+    {"name":"Belt","kind":"ring","radius":46.15,"inner":45.2,"height":0.85,"at":[0,8,0],"bevel":0.18,"material":"brass"},
+    {"name":"DialPlate","kind":"ring","radius":43.6,"inner":27,"height":1.7,"at":[0,19.5,0],"bevel":0.62,"segments":112,"material":"ink"},
+    {"name":"Rim","kind":"ring","radius":43.8,"inner":43.1,"height":1.2,"at":[0,19.82,0],"material":"alloy"},
+    {"name":"Index","kind":"box","size":[0.48,0.13,2.6],"at":[0,20.41,38.8],"array":{"count":60,"angle":6},"material":"satin"},
+    {"name":"Major","kind":"box","size":[1.16,0.16,5.1],"at":[0,20.45,37.55],"array":{"count":12,"angle":30},"material":"satin"},
+    {"name":"Washer","kind":"ring","radius":24,"inner":6,"height":1.2,"at":[0,19.6,0],"bevel":0.35,"material":"brass"},
+    {"name":"ScaleInset","kind":"ring","radius":20,"inner":9,"height":1.3,"at":[0,20.85,0],"material":"black"},
+    {"name":"Contacts","kind":"box","size":[1.6,0.45,6],"at":[0,21.7,14.5],"array":{"count":24,"angle":15},"material":"brass"},
+    {"name":"Axle","kind":"cylinder","radius":5.8,"height":12,"at":[0,25,0],"bevel":0.7,"material":"alloy"},
+    {"name":"Knob","kind":"group","at":[0,22.5,0]},
+    {"name":"Barrel","parent":"Knob","kind":"lathe","profile":[[0,12],[6.3,12],[6.3,0],[28.7,0],[30,1.3],[30,16],[29,17],[0,17]],"segments":112,"material":"alloy"},
+    {"name":"Grip","parent":"Knob","kind":"box","size":[0.72,12.5,1.05],"bevel":0.26,"steps":2,"at":[0,8.4,30],"array":{"count":96,"angle":3.75},"material":"alloy"},
+    {"name":"Bezel","parent":"Knob","kind":"ring","radius":29.2,"inner":26.8,"height":1.7,"at":[0,17.24,0],"bevel":0.75,"material":"alloy"},
+    {"name":"Cap","parent":"Knob","kind":"cylinder","radius":26.85,"height":1.2,"at":[0,17.59,0],"bevel":0.36,"segments":112,"material":"satin"},
+    {"name":"Pointer","parent":"Knob","kind":"box","size":[1.7,0.4,11],"at":[0,18.34,20.6],"bevel":0.18,"material":"amber"}
+  ]
+}
