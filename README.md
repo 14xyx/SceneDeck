@@ -1,4 +1,4 @@
-# SceneDeck 3.2 · Director
+# SceneDeck 3.3 · Scene Builder
 
 [下载最新源码](https://github.com/14xyx/SceneDeck/archive/refs/heads/main.zip) · [制作台](references/workbench.md) · [运行测试](https://github.com/14xyx/SceneDeck/actions) · [MIT](LICENSE)
 
@@ -14,6 +14,22 @@ SceneDeck is an agent skill and local Python toolkit for editing PowerPoint, bui
 
 从这句话开始。请先读取 [SKILL.md](SKILL.md) 和 [运行步骤](references/workflow.md)。默认选择 reimagine，先找到值得重做的关键画面，比较图形、空间和自选方案。保留数据、引用与备注。只想修错字、轻度美化或制作电影级场景时可以直接说明。
 
+### 3.3 在原稿中重构场景
+
+[制作指南和 JSON 示例](references/rebuild.md) · [统一入口](scripts/orchestrate.py) · [回归测试](scripts/rebuildtest.py)
+
+让 Agent 选中需要动态解释的页，在副本上重新布置对象、查找空白、替换指定图片、插入视频或原生 GLB。也可以从参数模型和镜头直接渲染一段动作。平滑切换可配对已有相邻页，或从同一页生成多个状态，自动重算跳转并复制备注。
+
+```sh
+python scripts/orchestrate.py init ../original.pptx ../job
+# Agent 读稿并填写 direction.json
+python scripts/orchestrate.py plan ../job
+# Agent 按入选动作填写 scenes.json，准备本地媒体
+python scripts/orchestrate.py build ../original.pptx ../job ../output
+```
+
+交付候选为 `../output/result.pptx`。自动检查范围包含文字、备注、链接、媒体与未选中部件。旧时间轴和复杂原生数据保持原样。场景构思、画面评审和 PowerPoint 桌面试播仍需分别完成。
+
 ### 3.2 的改动
 
 - [任务入口](scripts/intent.py) 一次生成工具清单、原稿清单、页面映射和创作计划。大纲由 Agent 读稿后补全。脚本不会调用在线模型或上传演示文稿。
@@ -24,7 +40,7 @@ SceneDeck is an agent skill and local Python toolkit for editing PowerPoint, bui
 在安装依赖之后，可从仓库根目录对自己的原稿运行下面的命令。输出选择新目录并始终放在仓库以外。
 
 ```sh
-python scripts/intent.py ../original.pptx ../job
+python scripts/intent.py ../original.pptx ../inspection
 ```
 
 ## 在本地做出第一份 PPTX
