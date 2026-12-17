@@ -18,6 +18,11 @@ def assess(form,report,root,reel=None):
         repairs.append({'stage':stage,'issue':detail})
     for issue in report['repair']:repair('package',issue)
     pending.extend(report.get('creative_pending',[]))
+    if 'inspection' in report:
+        gate=report['inspection']
+        pending.extend(gate['pending'])
+        for finding in gate['issues']:
+            pending.append('inspect slide '+str(finding['slide'])+' / '+finding['code'])
     facts=report['package']
     if not facts['compared_to_source']:pending.append('base comparison')
     if report.get('original_expected') and not report.get('original_checked'):pending.append('source comparison')
@@ -76,6 +81,9 @@ if __name__=='__main__':
     report=load(a.audit)
     if report.get('sha256')!=hashlib.sha256(a.result.read_bytes()).hexdigest():
         cli.error('Audit is for another version. Run review again.')
+    if 'inspection' in report:
+        from qualitygate import verify
+        verify(report['inspection'],a.audit.resolve().parent,report['sha256'])
     result=assess(load(a.form),report,a.form.resolve().parent,load(a.reel) if a.reel else None)
     if a.art:
         from critique import verify_report

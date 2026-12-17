@@ -111,6 +111,8 @@ def load_tests(loader, tests, pattern):
         tests.addTests(loader.loadTestsFromModule(directortest))
         import rebuildtest
         tests.addTests(loader.loadTestsFromModule(rebuildtest))
+        import qualitytest
+        tests.addTests(loader.loadTestsFromModule(qualitytest))
     return tests
 
 if __name__=='__main__':unittest.main(verbosity=2)

@@ -18,7 +18,9 @@ from plan import decide, director
 from story import from_source
 from rebuild import place
 from compose import expand, adjacent
-from reel import ff, call, encode, diff
+from reel import ff, call, encode
+from qualitygate import motion, fps, inspect
+from refit import refit_text, refit_scene, undo_risky_edits, strictly_better
 
 HERE=Path(__file__).resolve().parent
 
@@ -93,12 +95,17 @@ def video_frames(path,folder):
         count,rem=divmod(out.tell(),n)
         check(not rem and count>=3,'At least three decoded video frames required')
         out.seek(0)
-        first=out.read(n)
-        change=max(diff(first,out.read(n)) for _ in range(count-1))
-        check(change>=.05,'Scene appears frozen. Inspect motion or use a static picture.')
+        stats=motion(out,count,fps(stream[0]),n)
+        stats['sha256']=digest(path)
+        if any(item['code']=='frozen' for item in stats['flags']):
+            raise ValueError('Scene appears frozen. Inspect motion or use a static picture.')
+    for event in stats['flags']:
+        i=event['frame']
+        ff('-i',path,'-map','0:v:0','-an','-vf','select=eq(n'+chr(92)+','+str(i)+')',
+           '-frames:v',1,folder/('risk-'+str(i)+'-'+event['code']+'.png'))
     select='+'.join('eq(n'+chr(92)+','+str(i)+')' for i in (0,count//2,count-1))
     ff('-i',path,'-map','0:v:0','-an','-vf','select='+select,'-vsync','0',folder/'key-%d.png')
-    return folder/'key-1.png',dict(frames=count,visible_change=change,sha256=digest(path))
+    return folder/'key-1.png',stats
 
 def prepare(scene,root,work,number):
     check(set(scene)<={'name','file','poster','replace','box','alt','render','autoplay','distance','rotate'},
@@ -131,8 +138,54 @@ def prepare(scene,root,work,number):
         aspect=im.width/im.height
     return asset,buf.getvalue(),aspect,clip,folder
 
-def assemble_source(original,rows,jobs,root,work,locked):
+def choose_media(scene,root,work,number,repair,log):
+    # Only explicitly listed, semantically interchangeable clips may replace an original.
+    choices=scene.get('alternates',[])
+    check(isinstance(choices,list) and len(choices)<=2,'At most two alternate videos')
+    primary={k:v for k,v in scene.items() if k!='alternates'}
+    if not choices or not repair:return prepare(primary,root,work,number)
+    check('render' in primary or primary.get('file','').lower().endswith('.mp4'),'Alternates require video')
+    check(all(isinstance(f,str) and f.lower().endswith('.mp4') for f in choices),'Choose local MP4 alternatives')
+    best=None
+    reasons=[]
+    for index,file in enumerate([None]+choices):
+        name=str(number) if not index else str(number)+'-alt'+str(index)
+        item=primary if not index else dict({k:v for k,v in primary.items() if k!='render'},file=file)
+        try:
+            result=prepare(item,root,work,name)
+        except ValueError as exc:
+            if 'Scene appears frozen' not in str(exc):raise
+            reasons.append(dict(clip=index,flags=['frozen']))
+            continue
+        stats=result[3]
+        if not index:best=result
+        if not stats['flags']:
+            if index:
+                log.append(dict(slide=number,action='select_alternate',tried=reasons,
+                                selected=file,sha256=stats['sha256']))
+            return result
+        reasons.append(dict(clip=index,flags=stats['flags'],sha256=stats['sha256']))
+    check(best is not None,'Scene appears frozen and no clean alternate was supplied')
+    log.append(dict(slide=number,action='keep_original',tried=reasons))
+    return best
+
+def cached_media(cache,i,scene,work):
+    from copy import deepcopy
+    # Reuse the exact checked asset and decoded frame evidence during a layout-only retry.
+    asset,png,aspect,clip,folder=cache[i]
+    target=work/folder.name
+    target.mkdir()
+    for item in folder.iterdir():
+        if item.suffix.lower() in ('.png','.mp4','.glb'):
+            shutil.copyfile(item,target/item.name)
+    check((work/asset['file']).is_file(),'Missing cached scene')
+    if clip:check(digest(work/asset['file'])==clip['sha256'],'Cached video changed')
+    check(asset['shape']==scene['name'],'Scene target changed during retry')
+    return deepcopy(asset),png,aspect,deepcopy(clip),target
+
+def assemble_source(original,rows,jobs,root,work,locked,repair,log,cache):
     parts=patch(original,jobs,locked)
+    if repair:refit_text(parts,jobs,log)
     order=pages(parts)
     changes=[]
     clips=[]
@@ -149,8 +202,20 @@ def assemble_source(original,rows,jobs,root,work,locked):
         change=dict(slide=index)
         if 'scene' in job:
             scene=job['scene']
-            asset,png,aspect,clip,folder=prepare(scene,root,work,i)
+            if cache is not None and i in cache:
+                asset,png,aspect,clip,folder=cached_media(cache,i,scene,work)
+                log.append(dict(slide=i,action='reuse_checked_scene',sha256=digest(work/asset['file'])))
+            else:
+                asset,png,aspect,clip,folder=choose_media(scene,root,work,i,repair,log)
+                if cache is not None:
+                    target=work.parent/'checked-media'/folder.name
+                    target.mkdir(parents=True)
+                    for item in folder.iterdir():
+                        if item.suffix.lower() in ('.png','.mp4','.glb'):
+                            shutil.copyfile(item,target/item.name)
+                    cache[i]=(asset,png,aspect,clip,target)
             sl=xml(parts[path])
+            if repair:scene=refit_scene(parts,path,sl,scene,aspect,i,log)
             area=place(parts,path,sl,scene,png,aspect)
             parts[path]=dump(sl)
             areas.append(dict(source=i,slide=index,box=area,name=scene['name']))
@@ -177,11 +242,10 @@ def assemble_source(original,rows,jobs,root,work,locked):
 def jobs_by_number(jobs):
     return {job['slide']:job for job in jobs}
 
-def run(original,root,dest,preview=False):
+def attempt(original,root,dest,preview,repair,config,cache=None):
     root=root.resolve()
     original=original.resolve()
     check(not dest.exists(),'Use a fresh destination')
-    config=load(local(root,'scenes.json'))
     check(set(config)=={'mode','slides','source_sha256'},'Use the scenes.json produced by init')
     check(original.suffix.lower()=='.pptx' and config['source_sha256']==digest(original),'Source changed. Repeat init.')
     src=read(original)
@@ -241,7 +305,8 @@ def run(original,root,dest,preview=False):
     dest.parent.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(dir=dest.parent) as temp:
         work=Path(temp)
-        base,changes,clips,areas=assemble_source(original,rows,jobs,root,work,locked)
+        log=[]
+        base,changes,clips,areas=assemble_source(original,rows,jobs,root,work,locked,repair,log,cache)
         with zipfile.ZipFile(work/'prepared.pptx','x',compression=zipfile.ZIP_DEFLATED) as z:
             for k,v in base.items():z.writestr(k,v)
         write(work/'assembly.json',dict(source='prepared.pptx',slides=changes,art_required=bool(decisions)))
@@ -256,10 +321,10 @@ def run(original,root,dest,preview=False):
         report=subprocess.run(review,capture_output=True,text=True,encoding='utf8')
         if report.returncode:raise ValueError('Review failed: '+(report.stderr or report.stdout)[-1600:])
         audit=json.loads(report.stdout)
-        write(out/'audit.json',audit)
-        write(out/'quality.json',dict(clips=clips,review=[]))
+        warnings=[f"slide {c['slide']}: {flag['code']} at frame {flag['frame']}" for c in clips for flag in c['flags']]
+        write(out/'quality.json',dict(clips=clips,review=warnings))
         for c in clips:
-            for frame in (work/c['id']).glob('key-*.png'):
+            for frame in (work/c['id']).glob('*.png'):
                 shutil.copyfile(frame,out/(c['id']+'-'+frame.name))
         # Compare untouched parts directly to the source, not only to the prepared base.
         final=read(out/'result.pptx')
@@ -269,13 +334,59 @@ def run(original,root,dest,preview=False):
         if any('states' in j for j in jobs):allowed.update(['ppt/presentation.xml',rp('ppt/presentation.xml')])
         check(all(src[k]==final.get(k) for k in src if k not in allowed),'Unselected source part changed')
         check(digest(original)==config['source_sha256'],'Source changed during build')
-        summary=dict(mode=mode,source_sha256=config['source_sha256'],sha256=result['sha256'],areas=areas,
+        gate=inspect(original,out,rows,final,changes,clips,result['layout_review'],preview,log)
+        write(out/'inspection.json',gate)
+        audit['inspection']=gate
+        write(out/'audit.json',audit)
+        summary=dict(inspection=gate['status'],issues=gate['issues'],repairs=log,mode=mode,source_sha256=config['source_sha256'],sha256=result['sha256'],areas=areas,
                      pages=[r['targets'] for r in rows],layout_review=result['layout_review'],
                      creative_pending=audit['creative_pending'],powerpoint_playback='untested')
         write(out/'summary.json',summary)
         check(not dest.exists(),'Destination appeared during build')
         out.rename(dest)
     return summary
+
+def run(original,root,dest,preview=False,repair=False):
+    root=root.resolve()
+    config=load(local(root,'scenes.json'))
+    if not (repair and preview):
+        return attempt(original,root,dest,preview,repair,config)
+    check(not dest.exists(),'Use a fresh destination')
+    dest.parent.mkdir(parents=True,exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=dest.parent) as temp:
+        initial=Path(temp)/'initial'
+        retry=Path(temp)/'retry'
+        cache={} if any(job.get('edits') for job in config['slides']) else None
+        first=attempt(original,root,initial,preview,repair,config,cache)
+        chosen=initial
+        candidate,changed=undo_risky_edits(config,first)
+        if candidate:
+            record=dict(action='retry_without_text_edits',source_pages=changed,prior=first['sha256'],
+                        prior_issues=first['issues'],prior_repairs=first['repairs'],accepted=False)
+            try:
+                second=attempt(original,root,retry,preview,repair,candidate,cache)
+                record.update(trial=second['sha256'],trial_issues=second['issues'])
+                if strictly_better(first,second):
+                    chosen=retry
+                    record['accepted']=True
+            except (ValueError,subprocess.CalledProcessError) as err:
+                record['reason']=str(err)[:300]
+            rejected=initial if chosen==retry else retry
+            audit=load(chosen/'audit.json')
+            gate=audit['inspection']
+            for i in changed:
+                for frame in rejected.glob(f'compare-{i:03}-*.png'):
+                    path=chosen/('rejected-'+frame.name)
+                    shutil.copyfile(frame,path)
+                    gate['evidence'][path.name]=digest(path)
+            gate['repairs'].append(record)
+            summary=load(chosen/'summary.json')
+            summary['repairs']=gate['repairs']
+            for name,obj in [('inspection',gate),('audit',audit),('summary',summary)]:
+                (chosen/(name+'.json')).write_text(json.dumps(obj,ensure_ascii=False,indent=2),encoding='utf8')
+        check(not dest.exists(),'Destination appeared during review')
+        chosen.rename(dest)
+    return load(dest/'summary.json')
 
 if __name__=='__main__':
     cli=argparse.ArgumentParser(description=__doc__)
@@ -290,12 +401,13 @@ if __name__=='__main__':
             p.add_argument('--request',default='')
         else:
             p.add_argument('out',type=Path)
-            p.add_argument('--proof',action='store_true')
+            p.add_argument('--proof',action='store_true',help='Render source and result for pairwise inspection')
+            p.add_argument('--repair',action='store_true',help='Refit proposed layout and try declared alternate clips')
     a=cli.parse_args()
     try:
         if a.command=='init':result=init(a.source,a.job,a.request,a.mode)
         elif a.command=='plan':result=plan_job(a.job)
-        else:result=run(a.source,a.job,a.out,a.proof)
+        else:result=run(a.source,a.job,a.out,a.proof,a.repair)
         print(json.dumps(result,ensure_ascii=False,indent=2))
     except (ValueError,KeyError,OSError,subprocess.CalledProcessError) as e:
         cli.error(str(e))
