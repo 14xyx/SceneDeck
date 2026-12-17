@@ -23,7 +23,7 @@ jobs:
       - name: Install local build tools
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends ffmpeg
+          sudo apt-get install -y --no-install-recommends ffmpeg libreoffice-impress poppler-utils fonts-liberation
           python -m pip install -r requirements.txt
       - name: Run contract and file tests
         run: |
