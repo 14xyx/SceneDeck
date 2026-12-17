@@ -2,6 +2,7 @@
 import argparse, json, math, re
 from pathlib import Path
 from strokes import validate_paths
+from curves import compile_keys,interpolate,verify_sampling,motion_report
 from director import choose, controls, pose_between
 
 def require(ok,message):
@@ -24,8 +25,12 @@ def pose(k):
     require(p.get('key',1)>=0,'Light energy must be non-negative')
     return p
 
-def sample(a,b,u,phase,style,gain,windows):
+def sample(a,b,u,phase,style,gain,windows,paths=None):
     p=pose_between(a,b,u,phase,style,gain,windows)
+    for name,path in (paths or {}).items():
+        p[name]=interpolate(path,u)
+    if paths and 'distance' in paths and 'focus' not in paths and a['distance']==a['focus'] and b['distance']==b['focus']:
+        p['focus']=p['distance']
     az,el=math.radians(p['yaw']),math.radians(p['pitch'])
     target=[p.pop(c) for c in 'xyz']
     ray=[math.cos(el)*math.sin(az), math.sin(el), math.cos(el)*math.cos(az)]
@@ -42,6 +47,7 @@ def compile_take(spec):
     require(type(fps)==int and 12<=fps<=60,'fps must be an integer from 12 to 60')
     stops=spec['stops']
     require(2<=len(stops)<=50,'Use 2–50 stops per sequence')
+    require(not stops[0].get('keys'),'The first stop has no incoming move')
     cameras=[pose(k) for k in stops]
     require(all(c.keys()==cameras[0].keys() for c in cameras),'Channel names must match across poses')
     require(len(set(k['id'] for k in stops))==len(stops),'Duplicate stop name')
@@ -64,19 +70,22 @@ def compile_take(spec):
             require(finite(sec) and 0.5<=sec<=30,'Durations must be 0.5–30 seconds')
             n=round(sec*fps)
             a,b=cameras[idx-1 if ismove else idx],cameras[idx]
+            paths=compile_keys(a,b,k,spec) if ismove else {}
             if ismove:
-                require(a!=b,'Redundant move')
-                require(abs(a['yaw']-b['yaw'])<=180,'Split a long orbit into shorter arcs or unwrap yaw')
+                verify_sampling(paths,n)
+                require(a!=b or any(any(v!=values[0] for v in values) for _,values,_ in paths.values()),'Redundant move')
+                require('yaw' in paths or abs(a['yaw']-b['yaw'])<=180,'Split a long orbit into shorter arcs or unwrap yaw')
             style=choose(spec,k,role,a,b)
             attenuate=k.get('camera_gain',1) if ismove else 1
             require(finite(attenuate) and 0<=attenuate<=1,'camera_gain must be in [0,1]')
             frames=[sample(a,b,j/(n-1) if ismove else 0,j/(n-1) if ismove else j/n,
-                           style,gain*attenuate,k.get('windows',{}) if ismove else {}) for j in range(n)]
+                           style,gain*attenuate,k.get('windows',{}) if ismove else {},paths) for j in range(n)]
             # Keep ambient amplitude consistent at both ends of each bridge.
             for f in frames:f['ambient_motion']=gain*look.get('ambient',1)
             slide=start+len(jobs)
             stem=f"{slide:02d}_{role}_{k['id']}"
-            tracks.append(dict(slide=slide,id=stem,role=role,style=style,stop=k['id'],fps=fps,look=look,bindings=bindings,trails=trails,frames=frames))
+            cues=sorted({round(t*(n-1)) for times,_,_ in paths.values() for t in times[1:-1]})
+            tracks.append(dict(slide=slide,cue_frames=cues,id=stem,role=role,style=style,stop=k['id'],fps=fps,look=look,bindings=bindings,trails=trails,frames=frames))
             job={'slide':slide,'assets':[{'shape':spec.get('poster','Scene'),'file':stem+'.mp4','loop':not ismove,'autoplay':True}]}
             if ismove:
                 job['advance_ms']=round(n*1000/fps)+spec.get('guard_ms',80)
@@ -111,7 +120,7 @@ if __name__=='__main__':
     a=p.parse_args()
     tracks,plan=compile_take(json.loads(a.spec.read_text(encoding='utf-8-sig')))
     a.out.mkdir(parents=True,exist_ok=False)
-    for name,value in [('tracks',tracks),('plan',plan)]:
+    for name,value in [('tracks',tracks),('plan',plan),('motion',motion_report(tracks))]:
         (a.out/(name+'.json')).write_text(json.dumps(value,ensure_ascii=False,indent=2),encoding='utf8')
     for track in tracks:
         print(track['id'],len(track['frames']),track['fps'],'fps')

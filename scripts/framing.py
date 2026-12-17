@@ -15,10 +15,16 @@ def inspect(spec,rows,margin):
             overs.append([row['clip'],row['frame'],row['node']]);factor=max(factor,ratio)
     if overs:
         # One common pullback keeps endpoints and matching focus distances continuous.
+        previous=0
         for k in spec['stops']:
             d=k['distance'];offset=d*(factor*1.06-1)
             k['distance']=d+offset
             k['focus']=k.get('focus',d)+offset
+            for tval in k.get('keys',{}).get('distance',[]):
+                tval[1]*=factor*1.06
+            for tval in k.get('keys',{}).get('focus',[]):
+                tval[1]+=previous+(offset-previous)*tval[0]
+            previous=offset
     return dict(samples=len(rows),violations=len(overs),first=overs[:8],scale=factor)
 
 if __name__=='__main__':

@@ -20,6 +20,7 @@ p.add_argument('--sweep',type=float,default=30)
 p.add_argument('--zoom',type=float,default=1.0)
 p.add_argument('--clear',action='store_true')
 p.add_argument('--tracks',type=Path,help='timeline.py tracks.json, 16:9 output, size is width')
+p.add_argument('--denoise',action='store_true',help='Use a Cycles denoiser when available')
 p.add_argument('--clip',help='Restrict rendering to a single track id')
 p.add_argument('--proof',action='store_true',help='Render three keyframes per track')
 p.add_argument('--watch',action='append',default=[],help='Named mesh that must stay inside the frame, repeat per mesh')
@@ -52,6 +53,14 @@ s.render.engine='CYCLES'
 s.cycles.samples=a.samples
 s.cycles.max_bounces=2
 s.cycles.use_denoising=False
+if a.denoise:
+    import _cycles
+    supported=getattr(_cycles,'with_openimagedenoise',False)
+    if callable(supported):supported=supported()
+    if supported:
+        s.cycles.denoiser='OPENIMAGEDENOISE'
+        s.cycles.use_denoising=True
+    else:print('Denoiser unavailable. Rendering without denoising.',flush=True)
 s.cycles.use_adaptive_sampling=False
 s.render.use_persistent_data=True
 s.render.resolution_x=s.render.resolution_y=a.size
@@ -139,8 +148,9 @@ if a.tracks:
         directory=a.directory/tr['id']
         directory.mkdir()
         frames=tr['frames']
+        proof_indices={0,len(frames)//2,len(frames)-1,*tr.get('cue_frames',[])}
         for j,f in enumerate(frames):
-            if not a.bounds_only and a.proof and j not in (0,len(frames)//2,len(frames)-1):continue
+            if not a.bounds_only and a.proof and j not in proof_indices:continue
             strokes.update(trails,f)
             for obj,base in rig.values():obj.matrix_basis=base
             if rig:bpy.context.view_layer.update()
