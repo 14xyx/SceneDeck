@@ -22,7 +22,7 @@ python "$S/scripts/plan.py" choose direction.json --caps caps.json > decisions.j
 
 在 job 内完成检查与制作，后文 original.pptx 使用原文件绝对路径或 ../original.pptx。无原稿时为讲稿分配虚拟页号，在 mapping.json 填 slide、title、subjects、risks、protect，运行 routes.py 保存 caps.json，再用 plan.py init mapping.json 生成 direction.json。此时交付计划顶层用 targets 数组写明虚拟页到输出页的对应，如 [{"slide":1,"targets":[1,2]}]。
 
-只把工具探测用作可用性提示。先试做关键动作，再确认所选路线。核对 alternatives、blocked 和 skipped。任何剧情、素材或能力变化后都要重选。核对原稿映射，更新 targets 为成品页号。单页扩展为两个 Morph 状态时将两页都列入同一个源页的 targets。直接使用相邻源页时将目标页定为焦点，前一页放入同一可编辑段。高潜力提示可根据画面修订，图像中的信息由 Agent 另行检查。
+只把工具探测用作可用性提示。先试做关键动作，再确认所选路线。核对 alternatives、blocked 和 skipped。任何剧情、素材或能力变化后都要重选。核对原稿映射，更新 targets 为成品页号。单页扩展为两个 Morph 状态时将两页都列入同一个源页的 targets。直接使用相邻源页时将目标页定为焦点，前一页放入同一可编辑段。初始分段按单页列出，focus 为空。由 Agent 根据讲解目的和实际内容分段并决定是否指定动态焦点，见 [规划字段](concepts.md)。subjects 仅保留外部标注，不参与判断。
 
 三维适配评分是可选的诊断。需要时用 analysis.md 的五项评估填写 mapping.json 中的 ratings、reason 和 anchor、change、exit，再执行 story.py mapping.json --brief。不要把这些分数直接当作 ideas 中的创意评分。
 

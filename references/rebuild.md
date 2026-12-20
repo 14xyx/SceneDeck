@@ -12,8 +12,8 @@ python "$S/scripts/orchestrate.py" plan job
 python "$S/scripts/orchestrate.py" build original.pptx job output --proof --repair
 ```
 
-- init 默认 reimagine。可用 --mode cinematic，或在用户明确要求小修时选 enhance、repair。后两种无需填创意计划，跳过 plan。单纯改版、改字请用 workbench.py。整稿没有可改造动作时按原样保留流程处理。
-- plan 显示入选动作、实现路径、对象编号和应填写字段。段落有多个可改页时择其合适者。图形编号用整数，名称用字符串。先完成可核实的分镜与美术对照。不要把文字标题、真实数据、带链接的控件当成可牺牲的图片。
+- init 默认 reimagine。可用 --mode cinematic，或在用户明确要求小修时选 enhance、repair。后两种无需填创意计划，跳过 plan。单纯改版、改字请用 workbench.py。初始化不预选动态页。仅需静态改版时直接用编辑器或 [制作台](workbench.md)。
+- 按 [规划字段](concepts.md) 设定 focus 或 no_focus_reason。scenes.json 中的 slides 初始为空。plan 显示入选动作、实现路径、对象编号和应填写字段。按返回的 actions 手动向 slides 添加对应条目，以 slide 指定源页号。段落有多个可改页时择其合适者。图形编号用整数，名称用字符串。先完成可核实的分镜与美术对照。不要把文字标题、真实数据、带链接的控件当成可牺牲的图片。
 - build 重算决策，检查原稿指纹、受保护页、状态数量、可读原文与备注、跳转、嵌入素材、实际动作类型和未选中部件。运行前确认 caps 与本机相符。准备完整候选后才写入新输出目录。FFmpeg 和 ffprobe 用于视频，Blender 只在现场渲染时需要。--proof 额外需要 LibreOffice 和 Poppler，缺少时去掉该参数并使用可用的页面渲染方式。
 - 不要把一次技术成功视为完整验收。看成品与原稿的并排预览，核对首中尾帧、字幕、遮挡、运动路径、点击和目标播放器。按照 quality.md 和 criticism.md 继续验收。output/result.pptx 是候选交付，audit.json 用于验收，quality.json 可用于视频解码对照，summary.json 记录映射、区域和未测项。
 
@@ -29,12 +29,12 @@ python "$S/scripts/orchestrate.py" build original.pptx job output --proof --repa
 [
   {"slide":5,
    "edits":[{"shape":"说明","box":[0.06,0.32,0.25,0.26]}],
-   "scene":{"name":"试验平台","alt":"设备外观示意","file":"equipment.mp4","autoplay":false}},
+   "scene":{"name":"局部变化","alt":"两种状态的对应位置","file":"detail.mp4","autoplay":false}},
   {"slide":12,"links":[{"shape":"返回","to":1}]}
 ]
 ```
 
-不填 box 时寻找原生对象间足够大的空白，避让文本和常见继承标题。也可在 scene 内加 "box":[0.36,0.25,0.58,0.58] 指定容器，或 "replace":"原设备图" 沿用已核对的普通图片位置。替换会移除该图的可见内容，先核对图内信息、来源和替代内容。原始媒体仍可能保留在压缩包，不能用于隐私清除。保持比例居中，不拉伸。无法明确定位的对象、冲突区域或不够大的空白会中止构建。先用 edits 移动相邻内容再试。遮挡检查依据对象矩形，母版背景、复杂蒙版、字形溢出与动画中途仍须实看。
+不填 box 时寻找原生对象间足够大的空白，避让文本和常见继承标题。也可在 scene 内加 "box":[0.36,0.25,0.58,0.58] 指定容器，或 "replace":"原主图" 沿用已核对的普通图片位置。替换会移除该图的可见内容，先核对图内信息、来源和替代内容。原始媒体仍可能保留在压缩包，不能用于隐私清除。保持比例居中，不拉伸。无法明确定位的对象、冲突区域或不够大的空白会中止构建。先用 edits 移动相邻内容再试。遮挡检查依据对象矩形，母版背景、复杂蒙版、字形溢出与动画中途仍须实看。
 
 视频使用本地 H.264 yuv420p、方形像素。默认自动播放一次，autoplay 设 false 改为点击媒体播放。全帧解码并导出首中尾三张图。亮度变化近乎为零时停止构建。为需要可编辑原生模型的页面使用 "scene":{"name":"外观","file":"part.glb","poster":"part.png"}。确认 GLB 自包含、居中，海报与视角一致。原生模型不计为已播放的动画。
 

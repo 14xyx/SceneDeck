@@ -18,4 +18,4 @@ ffmpeg -nostdin -n -framerate 24 -i orbit/%04d.png -c:v libx264 -crf 17 -pix_fmt
 ffmpeg -nostdin -n -i orbit.mp4 -frames:v 1 poster.png
 ```
 
-脚本在 Blender 4.3 测过，使用 Cycles。输出目录须不存在。单帧透明图用于 GLB 回退。预览裁边时降低 --zoom，调高 --elevation 可避免看到地面边缘。--lift 是仰角变化幅度的一半，--sweep 是左右摆幅，单位为度。整圈相位不重复最后一帧。材质噪声高时增加采样或对帧序列降噪。静物使用上面的快速路径。连续机位与部件拆解使用 sequence.md 的轨迹和 bindings。骨骼、粒子、地形和列车需按场景另写动画或复用用户项目。别把任意模型当成转台。
+脚本在 Blender 4.3 测过，使用 Cycles。输出目录须不存在。单帧透明图用于 GLB 回退。预览裁边时降低 --zoom，调高 --elevation 可避免看到地面边缘。--lift 是仰角变化幅度的一半，--sweep 是左右摆幅，单位为度。整圈相位不重复最后一帧。材质噪声高时增加采样或对帧序列降噪。静物使用上面的快速路径。连续机位与部件拆解使用 sequence.md 的轨迹和 bindings。骨骼、粒子和其他复杂运动需按场景另写动画或复用用户项目。别把任意模型当成转台。
