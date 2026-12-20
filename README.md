@@ -1,6 +1,6 @@
-# SceneDeck 3.5
+# SceneDeck 3.6
 
-[打开给 Agent 的完整指引](SKILL.md) · [设计方法](references/design.md) · [六个案例](references/examples.md) · [跨环境执行](references/portability.md) · [MIT](LICENSE)
+[打开给 Agent 的完整指引](SKILL.md) · [创意与审美](references/originality.md) · [设计方法](references/design.md) · [六个主题案例](references/examples.md) · [跨环境执行](references/portability.md) · [MIT](LICENSE)
 
 把这一页的地址和原稿发给你的 AI Agent，告诉它“用 SceneDeck 优化这份 PPT”。也可以只取 [SKILL.md 原文](https://raw.githubusercontent.com/14xyx/SceneDeck/main/SKILL.md) 放进 Agent 的上下文。无需先安装 Python。能读取文件的 Agent 可以解压 [完整源码](https://github.com/14xyx/SceneDeck/archive/refs/heads/main.zip)，将含 SKILL.md 的目录命名为 scenedeck，保留相对路径。
 
@@ -16,6 +16,14 @@ SceneDeck teaches an agent how to turn source material into a presenter-controll
 4. 把关键动作写成具体操作。指定原页与对象、起始位置、谁触发、谁变化、谁不动、最后停在哪里、下一步如何继续。比如校史页保留全轴，沿轴移动同一个阶段标记，停下后更换证据。若不能运动，使用相同坐标的前后对照。
 5. 在当前宿主落实。能编辑就交付可离线打开的 .pptx。不能写文件时提供逐页文案、构图和操作说明。不要把执行脚本当作创作前提。不会建模时使用有依据的照片、标记和剖面示意，不能虚构实物。
 6. 对照原稿核对证据与可编辑性。分别说明做了什么、检查了什么、哪些没有试过。仅加淡入和返回按钮的版本不能声称完成场景重构。
+
+## 3.6 如何避免给每份 PPT 套同一种模板
+
+先从材料拿出一处观众容易弄错的关系，让它决定主图、位置和动作。比如讲“八点就到了”和“八点才到了”，用同一个八点和两个预期参照解释早晚。若把实际到达时间画成七点和九点，动作再流畅也会改变题意。
+
+比较方案时保持事实和讲述时间相同。删掉颜色、字体和动效名称后，观众的阅读顺序、判断任务和可核对的证据还有什么不同？如果答不出差异，重新构思。只有一套模板可用时，保留规范，在主证据、相邻关系和讲解节奏上做选择。
+
+[原创设计与审美判断](references/originality.md) 讲如何构思、淘汰和局部返工。[五个取舍案例](references/decisions.md) 讲同一套材料在不同场合为什么要换一种呈现。两份文档都可以直接阅读，无需执行脚本。
 
 ## 按需深入
 
