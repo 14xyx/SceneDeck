@@ -3,7 +3,7 @@ import argparse
 import json
 from pathlib import Path
 from intent import MODES, CREATIVE
-from potential import HARD, potential
+from potential import HARD
 
 WEIGHTS = (25,20,20,15,10,10)
 SCENE_ROUTES = {'morph','video','three','blender'}
@@ -34,22 +34,19 @@ def filled(node,key):
 
 def outline(rows,mode='reimagine'):
     need(mode in MODES,'Unknown mode')
-    # Adjacent keyword hits suggest a boundary only. Never infer the thesis from a title.
+    # Start ungrouped. The editor decides which pages belong together and why.
     pages=[];groups=[]
     for row in rows:
         i=row['slide']
         need(type(i)==int and i==len(pages)+1,'Expected a complete source map in slide order')
         tags=row.get('subjects',[])
         locked=bool(row.get('protect') or HARD.intersection(row.get('risks',[])))
-        hint=potential(tags,row.get('risks',[]))
+        policy='locked' if locked else 'consider'
         pages.append(dict(slide=i,title=row.get('title',''),subjects=tags,risks=row.get('risks',[]),
-                          potential=hint,policy='locked' if locked else 'consider'))
-        if groups and hint!='high' and pages[-2]['potential']!='high' and not locked and pages[-2]['policy']!='locked' and set(tags)&set(pages[-2]['subjects']):
-            groups[-1]['pages'].append(i)
-        else:
-            groups.append(dict(pages=[i],question='',answer='',anchor='',handoff='',ideas=[]))
+                          potential=policy,policy=policy))
+        groups.append(dict(pages=[i],question='',answer='',anchor='',handoff='',ideas=[]))
     need(pages,'No input pages')
-    focus=[p['slide'] for p in pages if mode in CREATIVE and p['policy']=='consider' and p['potential']=='high']
+    focus=[]
     return dict(schema='director-3.2',mode=mode,focus=focus,audience='',purpose='',takeaway='',arc='',constraints={'fixed_count':False,'offline':True},
                 sources=[],pages=pages,sections=groups)
 
@@ -70,8 +67,6 @@ def validate(plan):
                 need(page['policy']=='locked','Preserve hard-locked sources')
             if i in focus:
                 need(page['policy']=='consider','Focus must be editable')
-            elif creative(plan) and potential(page.get('subjects',[]),page.get('risks',[]))=='high':
-                filled(page,'skip_reason')
     ordered=[i for group in plan['sections'] for i in group['pages']]
     need(pages and all(type(i)==int for i in ordered) and ordered==list(range(1,len(pages)+1)),
          'Group each source page once in reading order')
@@ -118,7 +113,7 @@ def validate(plan):
             need({'graphic','spatial','original'}<=treatments and len(actions)>=3,
                  f'Page {focus}: compare distinct graphic, spatial and original actions plus the baseline')
         need(sum(v['effect']=='still' for v in g['ideas'])==1,'Supply exactly one no-motion baseline')
-        if not locked and len(seen)<3:filled(g,'shortlist_reason')
+        if not director(plan) and not locked and len(seen)<3:filled(g,'shortlist_reason')
         if locked:need(len(seen)==1,'Locked sections retain the original')
     return plan
 
@@ -136,7 +131,9 @@ def decide(plan,capabilities):
             if director(plan):
                 clarity=idea['ratings'][0]
                 accuracy,feasible=idea['accuracy'],idea['feasibility']
-                merit=sum(x*w for x,w in zip(idea['ratings'],WEIGHTS))//5
+                # Motion quality matters only for a requested movement or explicit scene.
+                weights=WEIGHTS if focus or g.get('motion_required') else (25,20,0,15,10,10)
+                merit=20*sum(x*w for x,w in zip(idea['ratings'],weights))//sum(weights)
             else:
                 clarity,accuracy,feasible,impact,economy=idea['ratings']
                 merit=7*clarity+5*accuracy+4*feasible+2*impact+2*economy
@@ -169,6 +166,8 @@ def decide(plan,capabilities):
             choices=[c for c in choices if c['idea']['effect']!='still']
             need(choices,'Required movement is blocked. Try another compatible route.')
         winner=max(choices,key=lambda c:c['score'])
+        if director(plan) and not focus and not g.get('motion_required') and base in choices and base['score']==winner['score']:
+            winner=base
         if not director(plan) and not g.get('motion_required') and not base['blocked'] and winner['score']-base['score']<5:
             winner=base
         movable=[i for i in g['pages'] if plan['pages'][i-1]['policy']!='locked']

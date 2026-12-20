@@ -36,7 +36,7 @@ def start(source, dest, request='', mode=None):
         (dest/(key+'.json')).write_text(json.dumps(value,ensure_ascii=False,indent=2),encoding='utf8')
     return dict(mode=selected, focus=direction['focus'],
                 locked=[r['slide'] for r in rows if r['protect']],
-                next='Compare visual treatments in direction.json. Run plan.py choose before building.'
+                next='Group pages by purpose in direction.json. Set focus only for deliberate scenes, or document no_focus_reason. Then run plan.py choose.'
                      if selected in CREATIVE else 'Limit edits to the requested scope.')
 
 if __name__=='__main__':

@@ -12,6 +12,8 @@ def idea(name,effect,values):
 def sample():
     # Previously saved five-score plans retain the 3.1 behavior.
     p=outline([dict(slide=i,subjects=['other']) for i in (1,2)])
+    p['sections']=p['sections'][:1]
+    p['sections'][0]['pages']=[1,2]
     for key in ('schema','mode','focus'):del p[key]
     p.update(audience='test',purpose='inspect',takeaway='two states',arc='before to after')
     p['sections'][0].update(question='where',answer='inside',anchor='lid',handoff='finish',

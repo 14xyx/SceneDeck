@@ -1,4 +1,4 @@
-"""SceneDeck 3.2 regression tests using synthetic local documents only."""
+"""SceneDeck regression tests using synthetic local documents only."""
 import json
 import subprocess
 import sys
@@ -15,7 +15,7 @@ from acceptance import assess, fresh
 from intent import mode_for, start
 
 HERE=Path(__file__).resolve().parent
-CLAIM='试验平台示意 1500 km/h'
+CLAIM='Reference 42%'
 CAPS=dict(routes=['keep','native','morph','blender','links'], delivery='pptx')
 
 def save(path, data):
@@ -37,6 +37,7 @@ def idea(name,effect,**kwargs):
 
 def sample():
     p=plan.outline([dict(slide=1,subjects=['object'],risks=['quantitative'])])
+    p['focus']=[1]
     p['pages'][0]['risk_review']='Keep claim on screen'
     p.update(audience='demo',purpose='inspect',takeaway='parts',arc='open')
     p['sections'][0].update(question='where',answer='left',anchor='marker',handoff='finish',
@@ -65,9 +66,10 @@ class Director(unittest.TestCase):
         old=self.source.read_bytes()
         folder=self.root/'job'
         info=start(self.source,folder)
-        self.assertEqual(info['focus'],[1,2])
+        self.assertEqual(info['focus'],[])
         row=json.loads((folder/'mapping.json').read_text(encoding='utf8'))[0]
-        self.assertIn('object',row['subjects'])
+        self.assertEqual(row['subjects'],[])
+        self.assertEqual((row['suggestion'],row['style']),('',''))
         self.assertEqual(row['protected_claims'],[CLAIM])
         self.assertFalse(row['protect'])
         self.assertEqual(old,self.source.read_bytes())
@@ -87,7 +89,7 @@ class Director(unittest.TestCase):
         rows=story.propose(self.source)
         rows[0].update(preserve='mapped',approved_edits=[CLAIM])
         src=deck.read(self.source)
-        for change in ['1501 km/h','1500 m/s','列车实测 1500 km/h']:
+        for change in ['Reference 43%','Reference 42 mm','Forecast 42%']:
             fixture(self.source,[change])
             self.assertTrue(review.source_check(src,deck.read(self.source),rows)[0])
 
@@ -96,12 +98,30 @@ class Director(unittest.TestCase):
         p['sections'][0]['ideas'][2]['action']='graphic shift'
         with self.assertRaisesRegex(ValueError,'distinct'):plan.validate(p)
 
-    def test_no_silent_focus_drop(self):
+    def test_no_focus_needs_one_explanation(self):
         p=sample()
-        p.update(focus=[],no_focus_reason='other evidence')
-        with self.assertRaisesRegex(ValueError,'skip_reason'):plan.validate(p)
-        p['pages'][0]['skip_reason']='illustration not applicable'
+        p.update(focus=[])
+        with self.assertRaisesRegex(ValueError,'no_focus_reason'):plan.validate(p)
+        p['no_focus_reason']='Direct comparison'
         plan.validate(p)
+
+    def test_metadata_does_not_choose_or_group_pages(self):
+        for tag in ['object','time','route','process','environment','math','other']:
+            p=plan.outline([dict(slide=i,subjects=[tag],potential='high') for i in (1,2)])
+            self.assertEqual(p['focus'],[])
+            self.assertEqual([g['pages'] for g in p['sections']],[[1],[2]])
+            self.assertEqual([r['potential'] for r in p['pages']],['consider']*2)
+
+    def test_motion_alone_cannot_win_an_ordinary_page(self):
+        p=sample()
+        p.update(focus=[],no_focus_reason='Compare simultaneously')
+        ideas=p['sections'][0]['ideas']
+        ideas[0]['ratings'][2]=0
+        ideas[1]['ratings'][2]=5
+        p['sections'][0]['ideas']=[ideas[1],ideas[0]]
+        self.assertEqual(result(p)['selected']['route'],'keep')
+        p['sections'][0]['motion_required']=True
+        self.assertEqual(result(p)['selected']['route'],'morph')
 
     def test_require_risk_review(self):
         p=sample()

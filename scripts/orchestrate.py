@@ -31,7 +31,8 @@ def init(source,root,request='',mode=None):
     info=start(source,root,request,mode)
     write(root/'scenes.json',dict(source_sha256=digest(source),mode=info['mode'],
                                 slides=[dict(slide=i) for i in info['focus']]))
-    info['next']='Complete direction.json for creative work. Run plan, fill scenes.json, then build.'
+    if info['mode'] in CREATIVE:
+        info['next']='Group pages and set focus or no_focus_reason in direction.json. Run plan. Add selected actions to scenes.json slides, then build.'
     return info
 
 def plan_job(root):
