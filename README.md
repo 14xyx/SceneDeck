@@ -1,18 +1,33 @@
-# SceneDeck 3.4 · Visual Review
+# SceneDeck 3.5
 
-[下载最新源码](https://github.com/14xyx/SceneDeck/archive/refs/heads/main.zip) · [制作台](references/workbench.md) · [运行测试](https://github.com/14xyx/SceneDeck/actions) · [MIT](LICENSE)
+[打开给 Agent 的完整指引](SKILL.md) · [设计方法](references/design.md) · [六个案例](references/examples.md) · [跨环境执行](references/portability.md) · [MIT](LICENSE)
 
-让 AI Agent 读懂一份演示，判断哪些信息值得动态解释，直接修改 PowerPoint 中的对象，或从分镜生成可编辑、可离线放映的 PPTX。
+把这一页的地址和原稿发给你的 AI Agent，告诉它“用 SceneDeck 优化这份 PPT”。也可以只取 [SKILL.md 原文](https://raw.githubusercontent.com/14xyx/SceneDeck/main/SKILL.md) 放进 Agent 的上下文。无需先安装 Python。能读取文件的 Agent 可以解压 [完整源码](https://github.com/14xyx/SceneDeck/archive/refs/heads/main.zip)，将含 SKILL.md 的目录命名为 scenedeck，保留相对路径。
 
-SceneDeck is an agent skill and local Python toolkit for editing PowerPoint, building native charts and tables, adding click sequences and assembling rendered 3D scenes. The agent designs the presentation. The tools make and check the file.
+SceneDeck teaches an agent how to turn source material into a presenter-controlled, editable PowerPoint. Start with SKILL.md. Use your own editor or the optional tools. Respect the audience, evidence, scope and rendering permissions.
 
-## 给 Agent 使用
+## 给正在读这个仓库的 Agent
 
-解压后将包含 `SKILL.md` 的目录命名为 `scenedeck`，放入宿主支持的技能目录。也可让能访问本地文件的 Agent 读取 [SKILL.md](SKILL.md) 并按相对路径加载文档和脚本。普通用户无需编写 JSON。原稿、素材与输出保持在公共仓库以外。
+优先读取 [SKILL.md](SKILL.md)。如果只能读取这一页，按下面的步骤继续。先确认用户要方案、局部修复、实际演示文件，还是维护这套方法。仅要求维护、咨询或讲解做法时，停在相应范围。制作教学课件属于制作任务。遵守用户的渲染限制。维护指引时不渲染、不试编码、不生成样片，也不启动会制作示例的测试。用户要求制作文件时，在授权内直接使用已有的编辑能力。
 
-> 用 SceneDeck 优化原来的 PPT。
+1. 读完原稿与备注，写出听众最后能判断的一件事。保留原文、事实、关键限定、数字单位、出处、备注与可编辑数据。只说“优化”时允许重排整稿，先保留副本。
+2. 给每一页确定一个问题和一项主证据。选出最容易误读的关系。比较用共同标尺，步骤用可停留的状态，定位用全貌与局部，论证让原话和解释可以对照。
+3. 比较保留原稿、调整图形关系、改变视角、重排讲解顺序四种讲法。先摆主证据，再排说明和出处。多页保持相同参照物、对齐线及强调色含义。没有理解收益的动作可以删去。
+4. 把关键动作写成具体操作。指定原页与对象、起始位置、谁触发、谁变化、谁不动、最后停在哪里、下一步如何继续。比如校史页保留全轴，沿轴移动同一个阶段标记，停下后更换证据。若不能运动，使用相同坐标的前后对照。
+5. 在当前宿主落实。能编辑就交付可离线打开的 .pptx。不能写文件时提供逐页文案、构图和操作说明。不要把执行脚本当作创作前提。不会建模时使用有依据的照片、标记和剖面示意，不能虚构实物。
+6. 对照原稿核对证据与可编辑性。分别说明做了什么、检查了什么、哪些没有试过。仅加淡入和返回按钮的版本不能声称完成场景重构。
 
-从这句话开始。请先读取 [SKILL.md](SKILL.md) 和 [运行步骤](references/workflow.md)。默认选择 reimagine，先找到值得重做的关键画面，比较图形、空间和自选方案。保留数据、引用与备注。只想修错字、轻度美化或制作电影级场景时可以直接说明。
+## 按需深入
+
+| 当前问题 | 建议阅读 |
+| --- | --- |
+| 材料杂乱、构图没有重点 | [从材料到版面](references/design.md) |
+| 需要能迁移到不同题材的具体做法 | [高校、时间线、数学、答辩、文学和交通案例](references/examples.md) |
+| 只能读文字、没有终端、不能渲染或要换 Agent | [执行边界与交接](references/portability.md) |
+
+## 可选 Python 工具
+
+以下章节供已决定采用本地工具的 Agent 和维护者参考。需要渲染或制作示例的命令只在对应授权下使用。单独使用上述方法无需运行这些命令。原稿、素材和产物保存在项目之外。
 
 ### 3.4 画面对照和自动返工
 
@@ -102,7 +117,7 @@ python scripts/stagetest.py
 python scripts/solidtest.py
 ```
 
-安装完整依赖后，selftest.py 包含 [3.2 回归测试](scripts/directortest.py)。提交到 main 后自动运行测试并制作合成示例。持续集成使用只读仓库权限。视频端到端测试依赖 FFmpeg，缺少工具时本地会跳过该项。
+安装完整依赖后，selftest.py 包含 [3.2 回归测试](scripts/directortest.py)。常规代码提交会自动运行测试并制作合成示例。维护指引且不得渲染时，使用仅检查文本的流程，并通过提交说明中的 [skip ci] 避免启动制作示例的工作流。持续集成使用只读仓库权限。视频端到端测试依赖 FFmpeg，缺少工具时本地会跳过该项。
 
 维护者可在已获写入权限的独立公开源码克隆中运行 `python tools/sync.py` 查看候选文件。仅在明确要公开这些变更时使用 `--publish` 单次发布，或使用 `--watch` 在前台轮询，按 Ctrl+C 停止。它只考虑已受版本控制的入口、文档及脚本修改。新增文件、删除、工作流和个人目录不自动同步。测试失败、分支冲突和异常路径会停止发布。过滤不能取代人工保密检查。该工具不读取其他 Agent 的安装目录，不常驻后台，也不存储登录凭据。
 
